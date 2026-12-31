@@ -59,7 +59,7 @@ is no per-user authorisation model to design.
 | `last_name` | string | required |
 | `email` | string | required, validated, lowercased |
 | `phone` | string | required, stored E.164, for example `+447700900123` |
-| `due_month` | string | required, `YYYY-MM`, past months rejected |
+| `due_date` | date | required, `YYYY-MM-DD`, past dates rejected |
 | `parity` | integer | required, 1 to 3, where 3 means "third or more" |
 | `consent` | boolean + timestamp | required, must be true to submit |
 | `created_at` | timestamp | server-generated, written as a real Sheets datetime displayed `DD-MM-YYYY HH:mm` against a UK clock |
@@ -149,7 +149,7 @@ design wins, except for the three deviations approved below.
 | Deviation | Spec says | We build | Why |
 | --- | --- | --- | --- |
 | Name | one combined `NAME` field | First name + last name, side by side, stacking narrow | Confirmation echoes first name; splitting makes that reliable |
-| Due date | Monday-first day grid, stores a Date | Year stepper + 3x4 month grid, stores `YYYY-MM` | A due date is an estimate; asking for a day implies false precision |
+| Due date | Monday-first day grid, stores a Date | Month stepper + day grid, stores `YYYY-MM-DD` | Client asked for the full date (replaces the earlier month-only choice) |
 | Button face | `#93A7B8`, 2.31:1, spec calls it a knowing WCAG AA failure | `#4A6E92`, ~4.6:1 | The spec supplies this value itself as the AA fix, so it stays inside the design system |
 
 Everything else is followed exactly: the elevation ladder, shadow stacks,

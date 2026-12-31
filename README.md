@@ -45,7 +45,7 @@ up from scratch:
 3. Create the sheet. Rename the first tab to `Signups` and put this header row
    in `A1:I1`, in exactly this order:
 
-   `created_at`, `first_name`, `last_name`, `email`, `phone`, `due_month`,
+   `created_at`, `first_name`, `last_name`, `email`, `phone`, `due_date`,
    `parity`, `consent`, `consent_at`
 
 4. **Share the sheet with the service account's `client_email` as Editor.** This

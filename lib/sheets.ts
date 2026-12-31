@@ -6,6 +6,7 @@ import { JWT } from "google-auth-library";
 
 import {
   isSheetDateTime,
+  toSheetCalendarDate,
   toSheetDate,
   toSheetDateTime,
   toSheetTime,
@@ -45,7 +46,7 @@ export type SheetRow = [
   last_name: string,
   email: string,
   phone: string,
-  due_month: string,
+  due_date: SheetDateTime,
   parity: number,
   consent: boolean,
   consent_at: SheetDateTime,
@@ -78,7 +79,7 @@ export function toSheetRow(
     input.last_name,
     input.email,
     input.phone,
-    input.due_month,
+    toSheetCalendarDate(input.due_date),
     input.parity,
     input.consent,
     at,
@@ -293,7 +294,7 @@ export async function saveSignup(
     // this line is not written the signup is gone.
     //
     // Deliberately not the row. Name, email, phone and parity stay out of the
-    // log store, because due_month plus parity is pregnancy information and so
+    // log store, because a due date plus parity is pregnancy information and so
     // special category data under UK GDPR Article 9, and the log store has its
     // own retention and its own reader list. What is left is pseudonymous and
     // is the minimum an operator needs: how many signups an outage lost, which
@@ -305,7 +306,8 @@ export async function saveSignup(
         reason: error instanceof Error ? error.message : String(error),
         signup_id: saved.signup_id,
         email_handle: emailHandle(input.email),
-        due_month: input.due_month,
+        // Month only: the log needs no finer health data than this.
+        due_month: input.due_date.slice(0, 7),
         postcode_outward: input.postcode_outward,
       }),
     );

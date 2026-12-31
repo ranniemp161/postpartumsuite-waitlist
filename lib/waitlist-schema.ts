@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isPastMonth } from "@/lib/due-month";
+import { ukToday } from "@/lib/due-date";
 import { impossibleTld, suggestEmail } from "@/lib/email-typo";
 import { isValidUkNsn, nationalDigits, toE164 } from "@/lib/phone";
 import { normalisePostcodeOutward } from "@/lib/postcode";
@@ -20,7 +20,7 @@ export const WAITLIST_FIELDS = [
   "dial_code",
   "phone_national",
   "postcode_outward",
-  "due_month",
+  "due_date",
   "parity",
   "consent",
 ] as const;
@@ -111,16 +111,11 @@ const waitlistFormSchema = z
     // Empty and malformed share a message because the picker is the only thing
     // that writes this field, so a malformed value means the markup is broken,
     // not the visitor.
-    due_month: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: "Choose your due date" })
-      .refine(
-        (value) => {
-          const [year, month] = value.split("-").map(Number);
-          return !isPastMonth(year, month - 1, new Date());
-        },
-        { error: "Choose a due date that is not in the past" },
-      ),
+    due_date: z.iso
+      .date({ error: "Choose your due date" })
+      .refine((value) => value >= ukToday(new Date()), {
+        error: "Choose a due date that is not in the past",
+      }),
 
     // Number("") is 0, so an unanswered group fails here rather than needing a
     // separate empty check.
@@ -149,7 +144,7 @@ export const waitlistSignupSchema = waitlistFormSchema.transform((values) => ({
   email: values.email,
   phone: toE164(values.dial_code, values.phone_national),
   postcode_outward: values.postcode_outward,
-  due_month: values.due_month,
+  due_date: values.due_date,
   parity: values.parity,
   consent: values.consent,
 }));
