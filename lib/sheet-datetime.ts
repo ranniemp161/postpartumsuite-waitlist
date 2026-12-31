@@ -82,6 +82,16 @@ export function toSheetDate(at: Date): SheetDateTime {
   };
 }
 
+// A calendar date the visitor chose, so there is no instant and no timezone.
+export function toSheetCalendarDate(isoDate: string): SheetDateTime {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return {
+    kind: "datetime",
+    serial: (Date.UTC(year, month - 1, day) - SHEETS_EPOCH_UTC) / MS_PER_DAY,
+    format: FORMATS.date,
+  };
+}
+
 export function toSheetTime(at: Date): SheetDateTime {
   const serial = londonSerial(at);
   return {

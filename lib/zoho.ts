@@ -10,12 +10,14 @@ const REQUEST_TIMEOUT_MS = 5_000;
 
 // The sheet's names, with the two renames the client's function expects:
 // parity is baby_status and postcode_outward is location.
+// due_month stays alongside due_date so their existing mapping keeps working.
 export interface ZohoPayload {
   first_name: string;
   last_name: string;
   email: string;
   phone: string;
   due_month: string;
+  due_date: string;
   baby_status: number;
   consent: boolean;
   consent_at: string;
@@ -61,7 +63,8 @@ export function toZohoPayload(
     last_name: input.last_name,
     email: input.email,
     phone: input.phone,
-    due_month: input.due_month,
+    due_month: input.due_date.slice(0, 7),
+    due_date: input.due_date,
     baby_status: input.parity,
     consent: input.consent,
     consent_at: toLondonIso(saved.created_at),

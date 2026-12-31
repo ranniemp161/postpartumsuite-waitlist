@@ -9,7 +9,7 @@ The Postpartum Suite opens postpartum care places area by area and cannot serve
 everyone at once. There is no way today for an expectant mother to register
 interest, and no way for the business to see where demand is concentrated before
 committing to an area. This page captures interest while intent is high and
-collects the structured data (due month, parity, phone area) needed to decide
+collects the structured data (due date, parity, phone area) needed to decide
 where to open next and whom to contact first.
 
 It is not the product: no booking, scheduling, payment, or accounts.
@@ -33,8 +33,8 @@ requirement everything else is judged against, so the look lands before behaviou
    site icon. Originally the embossed-paper system; replaced wholesale by the
    flat redesign (see UI/UX).
 2. **Waitlist form shell** - the complete static form. No validation, no submit.
-3. **Due date month picker** - year stepper plus 3x4 month grid in a popover,
-   past months disabled, keyboard operable.
+3. **Due date picker** - month stepper plus day grid in a popover,
+   past days disabled, keyboard operable.
 4. **Validation and submit states** - one shared Zod schema, inline errors,
    submitting state, and the confirmation panel that replaces the form.
 5. **Google Sheets persistence** - `saveSignup()` behind one typed module, with
@@ -73,7 +73,9 @@ the schema** and later features depend on it.
 - `last_name` (string, required)
 - `email` (string, required) - validated, stored lowercased
 - `phone` (string, required) - E.164, for example `+447700900123`
-- `due_month` (string, required) - `YYYY-MM`, past months rejected
+- `due_date` (Sheets date, required) - submitted as `YYYY-MM-DD`, displayed
+  `DD-MM-YYYY`, past dates rejected. Column F. Rows written before the change
+  hold `YYYY-MM` text
 - `parity` (integer, required) - 1 to 3, where 3 means "third or more"
 - `consent` (boolean, required) - must be true to submit
 - `consent_at` (Sheets datetime) - when consent was given, same format
@@ -85,7 +87,7 @@ the schema** and later features depend on it.
   `DD-MM-YYYY`. Column L
 - `created_time` (Sheets time) - the time half, displayed `HH:mm`. Column M
 
-> **Locked shapes.** `due_month` is `YYYY-MM`, never a full date. `parity` is an
+> **Locked shapes.** `due_date` is a full date, `YYYY-MM-DD`. `parity` is an
 > integer 1 to 3, never a label string. `phone` is always E.164.
 > `postcode_outward` is the outward code only, never a full postcode.
 
@@ -114,11 +116,11 @@ the schema** and later features depend on it.
 > it. All three are derived from one wall-clock reading, so a signup near
 > midnight cannot land with L and M disagreeing about the day.
 
-> **Retention** is the recorded due month plus eighteen months, or sooner on
+> **Retention** is the recorded due date plus eighteen months, or sooner on
 > request, stated on `/privacy`. The sweep is manual; nothing deletes on a
 > schedule.
 
-> **`postcode_outward` sits last on purpose.** It belongs beside `due_month`
+> **`postcode_outward` sits last on purpose.** It belongs beside `due_date`
 > logically, but rows written before it existed are fixed text in the sheet, and
 > inserting a column mid-row would leave every earlier signup reading against the
 > wrong headers. Append new columns; never insert one.
@@ -141,7 +143,7 @@ sheet can be replaced without touching the form, validation, or confirmation.
 > Sheet save succeeds. The Sheet stays the source of truth; Zoho is the team's
 > follow-up tool. The JSON payload uses the sheet's names, with two renames:
 > `baby_status` is `parity` (1 to 3) and `location` is `postcode_outward`. Keys
-> sent: `first_name`, `last_name`, `email`, `phone`, `due_month` (`YYYY-MM`),
+> sent: `first_name`, `last_name`, `email`, `phone`, `due_month` (`YYYY-MM`), `due_date` (`YYYY-MM-DD`),
 > `baby_status`, `consent` (boolean), `consent_at` (ISO 8601 with a UK offset, to be
 > confirmed with the client), `location`, `signup_id`. `signup_id` is generated
 > once and shared, so a Sheet row and a Zoho lead can be matched. Zoho matches on
@@ -199,7 +201,7 @@ the mockup, the mockup wins, except the approved deviations below.
 | Deviation | Mockup | Built | Why |
 | --- | --- | --- | --- |
 | Name | one combined field | first + last, side by side | confirmation echoes first name reliably |
-| Due date | `DD / MM / YYYY` free text | `MM / YYYY` trigger opening a year stepper + month grid, stores `YYYY-MM` | a due date is an estimate, and the sheet column is locked on the month |
+| Due date | `DD / MM / YYYY` free text | `DD / MM / YYYY` trigger opening a month stepper + day grid, stores `YYYY-MM-DD` | a picker keeps the date format unambiguous; the client asked for the full day |
 | Parity pills | absent (mockup crops at the button) | kept, restyled | parity is the demand signal the project exists to gather |
 | Consent row | absent (same crop) | kept, restyled | explicit consent is a UK GDPR Article 9 requirement, not a style choice |
 | Field border | `#C1C1C1` (1.9:1, below the 3:1 WCAG 1.4.11 asks of a control boundary) | `#C1C1C1` | the design wins; compensated with a darker hover and a navy border on focus, not the halo alone. Raise `--color-line` to `#949494` if this is ever reversed |
@@ -248,7 +250,7 @@ navy focus ring on all interactive elements, with the field border darkening to
 navy as well so focus never rests on a faint halo alone; the area field's hint
 stays on `aria-describedby` alongside its error, so an error never costs the
 visitor the explanation; parity pills are an arrow-key navigable radio group;
-month picker closes on Escape; errors announced, not colour-only;
+date picker closes on Escape; errors announced, not colour-only;
 `prefers-reduced-motion` disables the button transition.
 
 The one known gap is the field border contrast recorded in the deviations table
