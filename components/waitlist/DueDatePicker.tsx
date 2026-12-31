@@ -4,59 +4,65 @@ import { useEffect, useRef, useState } from "react";
 
 import { FieldError, invalidProps } from "@/components/waitlist/FieldError";
 import {
-  MONTH_LABELS,
-  earliestDueYear,
-  formatDueMonth,
-  isPastMonth,
-  toDueMonth,
-} from "@/lib/due-month";
+  WEEKDAY_LABELS,
+  daysInMonth,
+  formatDueDate,
+  formatMonthTitle,
+  leadingBlanks,
+  toDueDate,
+  ukToday,
+} from "@/lib/due-date";
 import type { WaitlistFieldErrors } from "@/lib/waitlist-schema";
-
-type SelectedMonth = { year: number; monthIndex: number };
 
 // Null is closed, and the popover does not render at all while it is. That is
 // what keeps the clock off the server pass: `today` is read when the visitor
 // opens the panel, so no server-rendered markup can disagree with the browser
-// about which months are past.
-type Calendar = { today: Date; viewYear: number; activeIndex: number };
+// about which days are past.
+type Calendar = {
+  today: string;
+  year: number;
+  monthIndex: number;
+  activeIndex: number;
+};
 
-const COLUMNS = 3;
+const COLUMNS = 7;
 
-export function DueMonthPicker({
+export function DueDatePicker({
   errors,
   onPick,
 }: {
   errors: WaitlistFieldErrors;
-  onPick: (dueMonth: string) => void;
+  onPick: (dueDate: string) => void;
 }) {
   const [calendar, setCalendar] = useState<Calendar | null>(null);
-  const [selected, setSelected] = useState<SelectedMonth | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Only an open moves focus into the grid. Reacting to `calendar` alone would
-  // also yank focus off the year arrows the moment they were used.
+  // also yank focus off the month arrows the moment they were used.
   const focusOnOpen = useRef(false);
 
   useEffect(() => {
     if (!calendar || !focusOnOpen.current) return;
     focusOnOpen.current = false;
-    monthButtons(gridRef.current)[calendar.activeIndex]?.focus({
+    dayButtons(gridRef.current)[calendar.activeIndex]?.focus({
       preventScroll: true,
     });
   }, [calendar]);
 
   function open() {
-    const today = new Date();
-    const viewYear = selected?.year ?? today.getFullYear();
+    const today = ukToday(new Date());
+    const [year, month] = (selected ?? today).split("-").map(Number);
 
     focusOnOpen.current = true;
     setCalendar({
       today,
-      viewYear,
-      activeIndex: firstReachable(viewYear, today, selected),
+      year,
+      monthIndex: month - 1,
+      activeIndex: firstReachable(year, month - 1, today, selected),
     });
   }
 
@@ -65,33 +71,35 @@ export function DueMonthPicker({
     if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
   }
 
-  function stepYear(delta: number) {
+  function stepMonth(delta: number) {
     setCalendar((current) => {
       if (!current) return current;
-      const viewYear = current.viewYear + delta;
+      const next = new Date(Date.UTC(current.year, current.monthIndex + delta, 1));
+      const year = next.getUTCFullYear();
+      const monthIndex = next.getUTCMonth();
       return {
         ...current,
-        viewYear,
-        activeIndex: firstReachable(viewYear, current.today, selected),
+        year,
+        monthIndex,
+        activeIndex: firstReachable(year, monthIndex, current.today, selected),
       };
     });
   }
 
-  function pick(monthIndex: number) {
-    if (!calendar) return;
-    setSelected({ year: calendar.viewYear, monthIndex });
+  function pick(dueDate: string) {
+    setSelected(dueDate);
     close({ restoreFocus: true });
     // The hidden input is React-controlled, so setting it fires no change event
     // the form could hear. The new value goes out by hand instead.
-    onPick(toDueMonth(calendar.viewYear, monthIndex));
+    onPick(dueDate);
   }
 
   // Roving tabindex: the grid is one tab stop and the arrows move within it,
-  // skipping past months so keyboard focus can never land somewhere unpickable.
+  // skipping past days so keyboard focus can never land somewhere unpickable.
   function onGridKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (!calendar) return;
 
-    const buttons = monthButtons(gridRef.current);
+    const buttons = dayButtons(gridRef.current);
     const target = moveTarget(event.key, calendar.activeIndex, buttons);
     if (target === null) return;
 
@@ -143,17 +151,13 @@ export function DueMonthPicker({
       onKeyDown={onKeyDown}
       onBlur={onBlur}
     >
-      <label className="field-label" htmlFor="due_month_trigger">
+      <label className="field-label" htmlFor="due_date_trigger">
         Birth due date
       </label>
 
-      {/* The value the schema validates and feature 5 writes to the sheet.
-          Empty until a month is picked, which the schema rejects. */}
-      <input
-        type="hidden"
-        name="due_month"
-        value={selected ? toDueMonth(selected.year, selected.monthIndex) : ""}
-      />
+      {/* The value the schema validates and the sheet receives. Empty until a
+          day is picked, which the schema rejects. */}
+      <input type="hidden" name="due_date" value={selected ?? ""} />
 
       {/* A button is a labelable element, so the label associates for real
           rather than through aria. type="button" matters: a bare button inside
@@ -161,21 +165,17 @@ export function DueMonthPicker({
       <button
         ref={triggerRef}
         type="button"
-        id="due_month_trigger"
+        id="due_date_trigger"
         className="well flex items-center justify-between text-left"
         aria-haspopup="dialog"
         aria-expanded={calendar !== null}
-        {...invalidProps("due_month", errors)}
+        {...invalidProps("due_date", errors)}
         onClick={() => (calendar ? close({ restoreFocus: false }) : open())}
       >
         {/* A button has no ::placeholder to inherit, so the empty state borrows
-            the placeholder tone by class instead. MM / YYYY rather than the
-            mockup's DD / MM / YYYY, because a due date is an estimate and the
-            schema stores a month. */}
+            the placeholder tone by class instead. */}
         <span className={selected ? "text-ink" : "text-placeholder"}>
-          {selected
-            ? formatDueMonth(selected.year, selected.monthIndex)
-            : "MM / YYYY"}
+          {selected ? formatDueDate(selected) : "DD / MM / YYYY"}
         </span>
 
         {/* Stroke matches --color-ink-soft, sampled off Homepage.png; the
@@ -196,33 +196,49 @@ export function DueMonthPicker({
         </svg>
       </button>
 
-      <FieldError field="due_month" errors={errors} />
+      <FieldError field="due_date" errors={errors} />
 
       {calendar && (
         <div
           className="cal-popover"
           role="dialog"
-          aria-label="Choose your due month"
+          aria-label="Choose your due date"
         >
-          <YearStepper calendar={calendar} onStep={stepYear} />
+          <MonthStepper calendar={calendar} onStep={stepMonth} />
 
           <div className="cal-grid" onKeyDown={onGridKeyDown} ref={gridRef}>
-            {MONTH_LABELS.map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                className="cal-month"
-                tabIndex={index === calendar.activeIndex ? 0 : -1}
-                disabled={isPastMonth(calendar.viewYear, index, calendar.today)}
-                aria-pressed={
-                  selected?.year === calendar.viewYear &&
-                  selected.monthIndex === index
-                }
-                onClick={() => pick(index)}
-              >
+            {WEEKDAY_LABELS.map((label) => (
+              <span key={label} className="cal-weekday" aria-hidden="true">
                 {label}
-              </button>
+              </span>
             ))}
+            {Array.from(
+              { length: leadingBlanks(calendar.year, calendar.monthIndex) },
+              (_, index) => (
+                <span key={`blank-${index}`} />
+              ),
+            )}
+            {Array.from(
+              { length: daysInMonth(calendar.year, calendar.monthIndex) },
+              (_, index) => {
+                const day = index + 1;
+                const date = toDueDate(calendar.year, calendar.monthIndex, day);
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    className="cal-day"
+                    tabIndex={index === calendar.activeIndex ? 0 : -1}
+                    disabled={date < calendar.today}
+                    aria-label={`${day} ${formatMonthTitle(calendar.year, calendar.monthIndex)}`}
+                    aria-pressed={selected === date}
+                    onClick={() => pick(date)}
+                  >
+                    {day}
+                  </button>
+                );
+              },
+            )}
           </div>
         </div>
       )}
@@ -231,36 +247,39 @@ export function DueMonthPicker({
 }
 
 /* Only the back arrow can be out of range, and it is disabled rather than
-   removed so the row keeps its width and the year label stays centred. There is
-   no forward limit: the grid disables past months on its own, so nothing the
-   stepper reaches can produce an invalid pick. */
-function YearStepper({
+   removed so the row keeps its width and the title stays centred. There is no
+   forward limit: the grid disables past days on its own, so nothing the stepper
+   reaches can produce an invalid pick. */
+function MonthStepper({
   calendar,
   onStep,
 }: {
   calendar: Calendar;
   onStep: (delta: number) => void;
 }) {
-  const minYear = earliestDueYear(calendar.today);
+  const atEarliest =
+    toDueDate(calendar.year, calendar.monthIndex, 1) <= calendar.today;
 
   return (
     <div className="cal-head">
       <button
         type="button"
         className="cal-step"
-        aria-label="Previous year"
-        disabled={calendar.viewYear <= minYear}
+        aria-label="Previous month"
+        disabled={atEarliest}
         onClick={() => onStep(-1)}
       >
         <CalArrow direction="left" />
       </button>
 
-      <span className="cal-year">{calendar.viewYear}</span>
+      <span className="cal-title" aria-live="polite">
+        {formatMonthTitle(calendar.year, calendar.monthIndex)}
+      </span>
 
       <button
         type="button"
         className="cal-step"
-        aria-label="Next year"
+        aria-label="Next month"
         onClick={() => onStep(1)}
       >
         <CalArrow direction="right" />
@@ -293,25 +312,27 @@ function CalArrow({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-function monthButtons(grid: HTMLDivElement | null): HTMLButtonElement[] {
+function dayButtons(grid: HTMLDivElement | null): HTMLButtonElement[] {
   return grid ? Array.from(grid.querySelectorAll("button")) : [];
 }
 
-// Where the grid tab stop sits when a year is drawn: the chosen month if it is
-// on this year, otherwise the first month still available.
+// Where the grid tab stop sits when a month is drawn: the chosen day if it is in
+// this month, otherwise the first day still available.
 function firstReachable(
-  viewYear: number,
-  today: Date,
-  selected: SelectedMonth | null,
+  year: number,
+  monthIndex: number,
+  today: string,
+  selected: string | null,
 ): number {
-  if (selected?.year === viewYear) return selected.monthIndex;
-  return MONTH_LABELS.findIndex(
-    (_, index) => !isPastMonth(viewYear, index, today),
-  );
+  const first = toDueDate(year, monthIndex, 1);
+  if (selected?.startsWith(first.slice(0, 7))) {
+    return Number(selected.slice(8)) - 1;
+  }
+  return today > first ? Number(today.slice(8)) - 1 : 0;
 }
 
-// Arrow steps skip over disabled months and stop at the ends rather than
-// wrapping, so a past month can never take focus.
+// Arrow steps skip over disabled days and stop at the ends rather than
+// wrapping, so a past day can never take focus.
 function moveTarget(
   key: string,
   from: number,

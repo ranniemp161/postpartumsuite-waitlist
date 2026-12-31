@@ -521,7 +521,7 @@
 
   /* The panel's only heading, so it takes the field label's recipe two steps up
      in size. */
-  .cal-year {
+  .cal-title {
     font-family: var(--font-display);
     font-optical-sizing: none;
     font-variation-settings: "opsz" 10;
@@ -559,15 +559,22 @@
     cursor: default;
   }
 
-  /* Twelve wide cells in a 3x4 grid, the approved deviation from the spec's
-     Monday-first day grid. */
+  /* Monday-first day grid. */
   .cal-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
   }
 
-  .cal-month {
+  .cal-weekday {
+    padding-bottom: 4px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    text-align: center;
+    color: var(--color-ink-soft);
+  }
+
+  .cal-day {
     border: 0;
     border-radius: 3px;
     padding: 9px 0;
@@ -580,23 +587,23 @@
     cursor: pointer;
   }
 
-  .cal-month:hover:not(:disabled):not([aria-pressed="true"]) {
+  .cal-day:hover:not(:disabled):not([aria-pressed="true"]) {
     background: #f2f2f2;
   }
 
-  .cal-month:disabled {
+  .cal-day:disabled {
     color: var(--color-placeholder);
     cursor: default;
   }
 
   /* The same navy the parity radios take when chosen, so "selected" means one
      thing across the whole form. */
-  .cal-month[aria-pressed="true"] {
+  .cal-day[aria-pressed="true"] {
     background: var(--color-navy);
     color: var(--color-label-white);
   }
 
-  .cal-month:focus-visible,
+  .cal-day:focus-visible,
   .cal-step:focus-visible {
     outline: none;
     box-shadow: var(--ring);
@@ -606,7 +613,7 @@
      waiting to see whether a second tap is coming. These are small targets that
      get tapped repeatedly, which is where that wait is felt. */
   .cal-step,
-  .cal-month {
+  .cal-day {
     touch-action: manipulation;
   }
 }

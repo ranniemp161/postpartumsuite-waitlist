@@ -65,7 +65,7 @@ export default function PrivacyPolicy() {
 
           <h2>Why we can hold it</h2>
           <p>
-            Your due month and how many children you have are information about
+            Your due date and how many children you have are information about
             your pregnancy, which UK GDPR treats as health data and gives extra
             protection. We rely on your explicit consent for all of it. The box
             on the form is never pre-ticked, and we record the moment you tick
@@ -93,8 +93,8 @@ export default function PrivacyPolicy() {
 
           <h2>How long we keep it</h2>
           <p>
-            Eighteen months after the due date month you gave us, or sooner if
-            you ask us to remove you. We tie it to your due month rather than
+            Eighteen months after the due date you gave us, or sooner if
+            you ask us to remove you. We tie it to your due date rather than
             the day you signed up because that is what the information is for:
             once your baby is well past newborn, we no longer have a reason to
             hold it.

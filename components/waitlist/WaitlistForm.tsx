@@ -11,7 +11,7 @@ import {
 import { joinWaitlist } from "@/actions/waitlist";
 import { impossibleTld, suggestEmail } from "@/lib/email-typo";
 import { ConfirmationPanel } from "@/components/waitlist/ConfirmationPanel";
-import { DueMonthPicker } from "@/components/waitlist/DueMonthPicker";
+import { DueDatePicker } from "@/components/waitlist/DueDatePicker";
 import {
   describedByProps,
   FieldError,
@@ -293,9 +293,9 @@ export function WaitlistForm({ intro }: { intro?: ReactNode }) {
           <FieldError field="postcode_outward" errors={errors} />
         </div>
 
-        <DueMonthPicker
+        <DueDatePicker
           errors={errors}
-          onPick={(dueMonth) => revalidate("due_month", dueMonth)}
+          onPick={(dueDate) => revalidate("due_date", dueDate)}
         />
 
         {/* Native radios, visible rather than restyled: arrow-key roving, the
