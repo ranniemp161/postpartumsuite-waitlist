@@ -28,9 +28,12 @@ async function attempt(
     const body = (await response.json().catch(() => null)) as { ok?: unknown } | null;
     return body?.ok === true ? null : "unclear_response";
   } catch (error) {
-    return error instanceof Error && error.name === "TimeoutError"
-      ? "timeout"
-      : "network";
+    if (!(error instanceof Error)) return "network";
+    if (error.name === "TimeoutError") return "timeout";
+    // The name and system code only, never the message: an invalid header
+    // error quotes the key.
+    const code = (error.cause as { code?: unknown } | undefined)?.code;
+    return `network:${error.name}:${typeof code === "string" ? code : "none"}`;
   }
 }
 
