@@ -1,6 +1,7 @@
 "use server";
 
 import { saveSignup } from "@/lib/sheets";
+import { syncToTpsApp } from "@/lib/tps-app";
 import { syncToZoho } from "@/lib/zoho";
 import { HONEYPOT_FIELD } from "@/lib/waitlist-options";
 import { parseWaitlistForm, toFieldErrors } from "@/lib/waitlist-schema";
@@ -37,9 +38,10 @@ export async function joinWaitlist(
 
     const saved = await saveSignup(signup);
 
-    // Only reached once the sheet row exists, and it cannot throw, so a CRM
-    // problem never turns a saved signup into the failure message.
-    await syncToZoho(signup, saved);
+    // Only reached once the sheet row exists, and neither can throw, so a
+    // problem downstream never turns a saved signup into the failure message.
+    // Together, so their timeouts do not add up.
+    await Promise.all([syncToZoho(signup, saved), syncToTpsApp(signup, saved)]);
 
     return { status: "success", firstName: signup.first_name };
   } catch (error) {

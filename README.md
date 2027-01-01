@@ -69,6 +69,8 @@ Both settings are optional and live in `.env.local` or the Vercel dashboard:
 - `GOOGLE_SHEETS_TAB` - the tab to write to, default `Signups`
 - `ZOHO_WAITLIST_URL` - the function URL, which includes its API key. Unset means
   no Zoho call
+- `TPS_APP_WAITLIST_URL` and `TPS_APP_WAITLIST_KEY` - the TPS app endpoint and
+  its key. Unset means no call. Set on Preview only for now
 
 To trial it safely, duplicate the `Signups` tab as `Signups-Test`, then set
 `GOOGLE_SHEETS_TAB=Signups-Test` and `ZOHO_WAITLIST_URL` to the Zoho sandbox URL
