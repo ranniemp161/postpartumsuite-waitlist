@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
               the first part of your postcode only, such as SW7, not your full
               postcode
             </li>
-            <li>the month your baby is due</li>
+            <li>the date your baby is due</li>
             <li>whether this is your first, second, or third or later baby</li>
             <li>that you ticked the consent box, and when you ticked it</li>
           </ul>
@@ -84,11 +84,12 @@ export default function PrivacyPolicy() {
           <h2>Where it is kept</h2>
           <p>
             Your details are written to a private Google Sheet that only our
-            team can open, and a copy is sent to Zoho CRM, the system our team
-            uses to contact people on the waitlist. Zoho acts as a processor,
-            which means it holds your details on our behalf and does not use
-            them for its own purposes. Nobody outside the team and these two
-            services is given access.
+            team can open. A copy is sent to Zoho CRM, the system our team
+            uses to contact people on the waitlist, and another to the TPS app,
+            our own system, which is hosted by Supabase. Google, Zoho and
+            Supabase act as processors, which means they hold your details on
+            our behalf and do not use them for their own purposes. Nobody else
+            outside our team is given access.
           </p>
 
           <h2>How long we keep it</h2>
@@ -101,7 +102,7 @@ export default function PrivacyPolicy() {
           </p>
           <p>
             If you ask us to delete your details before then, we delete your
-            row from the sheet and your record from Zoho when you ask.
+            row from the sheet and your records from Zoho and the TPS app.
           </p>
 
           <h2>Your rights</h2>
